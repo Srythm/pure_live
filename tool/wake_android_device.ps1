@@ -108,6 +108,18 @@ if ($StayAwake -and $ReleaseStayAwake) {
 # transport is not proof that the expected phone is still behind that endpoint.
 $model = ((Invoke-TargetAdb -Arguments @('shell', 'getprop', 'ro.product.model')) -join "`n").Trim()
 $device = ((Invoke-TargetAdb -Arguments @('shell', 'getprop', 'ro.product.device')) -join "`n").Trim()
+# A locally supervised K Pad must already be unlocked. Leave its screen,
+# keyguard and system settings alone, including during wrapper cleanup.
+if ($env:PURELIVE_KPAD_SERIAL) {
+    if ($Serial -cne $env:PURELIVE_KPAD_SERIAL -or $model -cne '25079RPDCC' -or $device -cne 'turner') {
+        throw 'REDMI K Pad identity mismatch.'
+    }
+    if ($ReleaseStayAwake) { throw 'The K Pad test does not own a stay-awake setting.' }
+    $policy = (Invoke-TargetAdb -Arguments @('shell', 'dumpsys', 'window', 'policy')) -join "`n"
+    if ($policy -notmatch '(?m)^\s*showing=false\s*$') { throw 'Unlock the REDMI K Pad first.' }
+    [pscustomobject]@{ Serial = $Serial; StayAwake = $false } | ConvertTo-Json -Compress
+    exit 0
+}
 if ($model -cne '25102RKBEC' -or $device -cne 'myron') {
     throw "Android identity mismatch: model=$model device=$device"
 }
