@@ -43,7 +43,9 @@ jobs:
           mkdir -p android/app/src/release
           jq '.client[].client_info.android_client_info.package_name = "com.mystyle.purelive.srythm"' \
             android/app/google-services.json > android/app/src/release/google-services.json
-          flutter build apk --release --no-pub --target-platform android-arm64 --split-per-abi
+          # Regenerate the release registrant after tests so it excludes dev-only plugins.
+          flutter build apk --release --target-platform android-arm64 --split-per-abi
+          git diff --exit-code -- pubspec.lock
           apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
           test "$("$analyzer" manifest application-id "$apk")" = com.mystyle.purelive.srythm
