@@ -12,14 +12,32 @@ class MobileManager {
     DeviceOrientation.landscapeRight,
   ];
 
-  // A popped live route returns to the home policy, even if the player
-  // never entered fullscreen. Do not infer that policy from a resizing view.
+  // Android may report -1 for both display dimensions and density on the
+  // first frame. Dividing those sentinels would produce a fictitious 1 dp.
+  static bool canLockAndroidOrientation({
+    required Size displaySize,
+    required double displayRatio,
+    required Size viewSize,
+    required double viewRatio,
+  }) {
+    double? shortestSide(Size size, double ratio) {
+      if (!size.isFinite || size.isEmpty || !ratio.isFinite || ratio <= 0) return null;
+      return size.shortestSide / ratio;
+    }
+
+    final side = shortestSide(displaySize, displayRatio) ?? shortestSide(viewSize, viewRatio);
+    return side != null && side < 600;
+  }
+
+  // Restore FULL_USER explicitly on tablets, including when leaving
+  // fullscreen without popping the live route.
   static Future<void> restoreExitOrientation({
     required bool isAndroid,
     required bool leavingLiveRoom,
+    required bool canLockOrientation,
     required Future<void> Function() restorePortrait,
   }) {
-    if (isAndroid && leavingLiveRoom) {
+    if (isAndroid && (leavingLiveRoom || !canLockOrientation)) {
       return SystemChrome.setPreferredOrientations(_androidHomeOrientations);
     }
     return restorePortrait();

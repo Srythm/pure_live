@@ -9,11 +9,6 @@ import 'package:pure_live/core/platform/mobile_manager.dart';
 import 'package:pure_live/core/player/kernel/player_kernel_service.dart';
 
 @visibleForTesting
-bool supportsOrientationLockForLogicalDisplay(Size logicalDisplaySize) {
-  return logicalDisplaySize.shortestSide < 600;
-}
-
-@visibleForTesting
 Future<void> enterDesktopFullscreen({
   required bool isWindows,
   required Future<void> Function() prepareWindowsFullscreen,
@@ -76,17 +71,19 @@ class WindowService {
     final views = WidgetsBinding.instance.platformDispatcher.views;
     if (views.isEmpty) {
       if (kDebugMode) debugPrint('PureOrientation: no Flutter views');
-      return true;
+      return false;
     }
-    final display = views.first.display;
-    final logicalSize = Size(
-      display.size.width / display.devicePixelRatio,
-      display.size.height / display.devicePixelRatio,
+    final view = views.first;
+    final display = view.display;
+    final allowLock = MobileManager.canLockAndroidOrientation(
+      displaySize: display.size,
+      displayRatio: display.devicePixelRatio,
+      viewSize: view.physicalSize,
+      viewRatio: view.devicePixelRatio,
     );
-    final allowLock = supportsOrientationLockForLogicalDisplay(logicalSize);
     if (kDebugMode) {
       debugPrint('PureOrientation: display=${display.size} dpr=${display.devicePixelRatio} '
-          'logical=$logicalSize view=${views.first.physicalSize} allowLock=$allowLock');
+          'view=${view.physicalSize} viewDpr=${view.devicePixelRatio} allowLock=$allowLock');
     }
     return allowLock;
   }
@@ -139,12 +136,11 @@ class WindowService {
         SystemChrome.setSystemUIOverlayStyle(
           const SystemUiOverlayStyle(statusBarIconBrightness: Brightness.dark, statusBarBrightness: Brightness.light),
         );
-        if (kDebugMode && leavingLiveRoom && Platform.isAndroid) {
-          debugPrint('PureOrientation: room exit, legacy lock=${_canApplyMobileOrientationLock()}');
-        }
+        if (kDebugMode) debugPrint('PureOrientation: exit leavingLiveRoom=$leavingLiveRoom');
         await MobileManager.restoreExitOrientation(
           isAndroid: Platform.isAndroid,
           leavingLiveRoom: leavingLiveRoom,
+          canLockOrientation: !leavingLiveRoom && _canApplyMobileOrientationLock(),
           restorePortrait: verticalScreen,
         );
       }
