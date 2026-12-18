@@ -86,8 +86,8 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
         }
        debug {
             if (providers.gradleProperty("sideBySideDebug").orNull == "true") {
-                applicationIdSuffix = ".debug934"
-                manifestPlaceholders["appLabel"] = "纯粹直播 Debug 934"
+                applicationIdSuffix = ".debug934b"
+                manifestPlaceholders["appLabel"] = "纯粹直播 Debug 934B"
             }
             isMinifyEnabled = false
             isShrinkResources = false

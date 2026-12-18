@@ -4,6 +4,7 @@ on:
     branches: [codex/debug-934]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: android-debug-934
   cancel-in-progress: true
@@ -41,12 +42,12 @@ jobs:
           GRADLE_OPTS: -Dorg.gradle.configuration-cache=false -Dorg.gradle.workers.max=4
         run: |
           mkdir -p android/app/src/debug
-          jq '.client[].client_info.android_client_info.package_name = "com.mystyle.purelive.debug934"' \
+          jq '.client[].client_info.android_client_info.package_name = "com.mystyle.purelive.debug934b"' \
             android/app/google-services.json > android/app/src/debug/google-services.json
           flutter build apk --debug --no-pub --target-platform android-arm64
           apk=build/app/outputs/flutter-apk/app-debug.apk
           analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
-          test "$("$analyzer" manifest application-id "$apk")" = com.mystyle.purelive.debug934
+          test "$("$analyzer" manifest application-id "$apk")" = com.mystyle.purelive.debug934b
           test "$("$analyzer" manifest debuggable "$apk")" = true
           sha256sum "$apk"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -55,4 +56,23 @@ jobs:
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           compression-level: 0
+          retention-days: 3
+      - name: Prepare optional incremental download from 934
+        id: delta
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 50298733563 -n pure-live-934-arm64-debug -D "$RUNNER_TEMP/base"
+          cd "$RUNNER_TEMP/base"
+          echo 'f698088cfe4036f65e48368d9d5da9fb4e290e466bd3dd52c9ff6fbf1d308020  app-debug.apk' | sha256sum -c -
+          git init -q
+          git add app-debug.apk
+          cp "$GITHUB_WORKSPACE/build/app/outputs/flutter-apk/app-debug.apk" .
+          git diff --binary -- app-debug.apk > "$GITHUB_WORKSPACE/934b.patch"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: steps.delta.outcome == 'success'
+        with:
+          name: delta-934b
+          path: 934b.patch
           retention-days: 3
