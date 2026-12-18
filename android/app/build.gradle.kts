@@ -71,6 +71,10 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
 
     buildTypes {
        release {
+            if (providers.gradleProperty("srythmRelease").orNull == "true") {
+                applicationIdSuffix = ".srythm"
+                manifestPlaceholders["appLabel"] = "纯粹直播 Srythm"
+            }
             signingConfig = if (hasReleaseSigning) {
                 signingConfigs.getByName("release")
             } else {
