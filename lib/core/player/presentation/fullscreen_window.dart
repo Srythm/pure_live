@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:media_core/media_core.dart';
 import 'package:media_core_fullscreen/media_core_fullscreen.dart';
 import 'package:pure_live/core/index.dart';
+import 'package:pure_live/core/platform/mobile_manager.dart';
 import 'package:pure_live/core/player/kernel/player_kernel_service.dart';
 
 @visibleForTesting
@@ -129,7 +130,7 @@ class WindowService {
     await _applyPresentation(PresentationRequest.fullscreen());
   }
 
-  Future<void> doExitFullScreen() async {
+  Future<void> doExitFullScreen({bool leavingLiveRoom = false}) async {
     try {
       if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
         // Host-owned policy on mobile: the status bar styling and the
@@ -138,10 +139,14 @@ class WindowService {
         SystemChrome.setSystemUIOverlayStyle(
           const SystemUiOverlayStyle(statusBarIconBrightness: Brightness.dark, statusBarBrightness: Brightness.light),
         );
-        // 手机退全屏回竖屏:iOS 只解除限制(空数组 = 跟随系统)并不会主动把
-        // 已经横着的界面转回来,设备会一直停在横屏。平板等大屏不锁方向
-        // (verticalScreen 内部守卫直接跳过),保持自由旋转。
-        await verticalScreen();
+        if (kDebugMode && leavingLiveRoom && Platform.isAndroid) {
+          debugPrint('PureOrientation: room exit, legacy lock=${_canApplyMobileOrientationLock()}');
+        }
+        await MobileManager.restoreExitOrientation(
+          isAndroid: Platform.isAndroid,
+          leavingLiveRoom: leavingLiveRoom,
+          restorePortrait: verticalScreen,
+        );
       }
       await fullscreenDriver.initialize();
       await _applyPresentation(PresentationRequest.normal());

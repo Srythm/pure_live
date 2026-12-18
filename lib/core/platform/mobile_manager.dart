@@ -5,6 +5,26 @@ import 'package:flutter/services.dart';
 import 'package:pure_live/core/platform/platform_utils.dart';
 
 class MobileManager {
+  static const _androidHomeOrientations = [
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ];
+
+  // A popped live route returns to the home policy, even if the player
+  // never entered fullscreen. Do not infer that policy from a resizing view.
+  static Future<void> restoreExitOrientation({
+    required bool isAndroid,
+    required bool leavingLiveRoom,
+    required Future<void> Function() restorePortrait,
+  }) {
+    if (isAndroid && leavingLiveRoom) {
+      return SystemChrome.setPreferredOrientations(_androidHomeOrientations);
+    }
+    return restorePortrait();
+  }
+
   static Future<void> initialize() async {
     if (!PlatformUtils.isMobile) return;
 
@@ -51,12 +71,7 @@ class MobileManager {
         ),
       );
 
-      await SystemChrome.setPreferredOrientations([
-        DeviceOrientation.portraitUp,
-        DeviceOrientation.portraitDown,
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
+      await SystemChrome.setPreferredOrientations(_androidHomeOrientations);
     } catch (e) {
       debugPrint('Android 初始化失败: $e');
     }

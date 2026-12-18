@@ -93,7 +93,7 @@ class LiveRouteObserver extends RouteObserver<PageRoute<dynamic>> {
     }
 
     if (PlatformUtils.isMobile) {
-      WindowService().doExitFullScreen();
+      unawaited(WindowService().doExitFullScreen(leavingLiveRoom: true));
     }
   }
 
