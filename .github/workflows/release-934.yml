@@ -46,7 +46,10 @@ jobs:
           # Regenerate the release registrant after tests so it excludes dev-only plugins.
           flutter build apk --release --target-platform android-arm64 --split-per-abi
           git diff --exit-code -- pubspec.lock
+          aar=.dart_tool/hooks_runner/shared/ffmpeg_kit_extended_flutter/build/ffmpeg_kit_cache/android/bundle-base-shared-lgpl-release.aar
+          echo "c6c9b1ff7be756b0fb587f98e05972ca4dae97e8275c22961b443b4fd5f49bf7  $aar" | sha256sum -c -
           apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          unzip -p "$apk" lib/arm64-v8a/libffmpegkit.so | grep -aF 'n9.0.2' >/dev/null
           analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
           test "$("$analyzer" manifest application-id "$apk")" = com.mystyle.purelive.srythm
           test "$("$analyzer" manifest debuggable "$apk")" = false
