@@ -1,0 +1,58 @@
+name: Android debug 934
+on:
+  push:
+    branches: [codex/debug-934]
+permissions:
+  contents: read
+concurrency:
+  group: android-debug-934
+  cancel-in-progress: true
+jobs:
+  debug:
+    if: github.repository == 'Srythm/pure_live'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: zulu
+          java-version: '26'
+          cache: gradle
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+      - name: Resolve pinned dependencies and generate AppConfig
+        run: |
+          flutter --version
+          flutter pub get --enforce-lockfile
+          dart run enven --env-files .env,.env.prod --class-name AppConfig
+      - name: Test orientation policy
+        run: |
+          if test -f test/core/player/exit_orientation_test.dart; then
+            flutter test --no-pub test/core/player/exit_orientation_test.dart
+          fi
+      - name: Build isolated Android ARM64 debug APK
+        env:
+          ORG_GRADLE_PROJECT_sideBySideDebug: 'true'
+          GRADLE_OPTS: -Dorg.gradle.configuration-cache=false -Dorg.gradle.workers.max=4
+        run: |
+          mkdir -p android/app/src/debug
+          jq '.client[].client_info.android_client_info.package_name = "com.mystyle.purelive.debug934"' \
+            android/app/google-services.json > android/app/src/debug/google-services.json
+          flutter build apk --debug --no-pub --target-platform android-arm64
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          test "$(apkanalyzer manifest application-id "$apk")" = com.mystyle.purelive.debug934
+          test "$(apkanalyzer manifest debuggable "$apk")" = true
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: pure-live-934-arm64-debug
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3

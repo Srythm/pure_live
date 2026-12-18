@@ -25,6 +25,18 @@ import io.flutter.plugin.common.MethodChannel
 import java.lang.ref.WeakReference
 
 class MainActivity : AudioServiceActivity() {
+    override fun setRequestedOrientation(requestedOrientation: Int) {
+        if (BuildConfig.DEBUG) {
+            val config = resources.configuration
+            android.util.Log.d(
+                "PureOrientation",
+                "request=$requestedOrientation previous=${this.requestedOrientation} " +
+                    "window=${config.screenWidthDp}x${config.screenHeightDp}dp sw=${config.smallestScreenWidthDp}",
+            )
+        }
+        super.setRequestedOrientation(requestedOrientation)
+    }
+
     companion object {
         private const val DISPLAY_MODE_CHANNEL = "pure_live/display_mode"
         private const val BACKGROUND_PLAYBACK_CHANNEL = "pure_live/background_playback"

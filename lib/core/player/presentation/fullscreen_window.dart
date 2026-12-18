@@ -73,13 +73,21 @@ class WindowService {
   bool _canApplyMobileOrientationLock() {
     if (!Platform.isAndroid) return true;
     final views = WidgetsBinding.instance.platformDispatcher.views;
-    if (views.isEmpty) return true;
+    if (views.isEmpty) {
+      if (kDebugMode) debugPrint('PureOrientation: no Flutter views');
+      return true;
+    }
     final display = views.first.display;
     final logicalSize = Size(
       display.size.width / display.devicePixelRatio,
       display.size.height / display.devicePixelRatio,
     );
-    return supportsOrientationLockForLogicalDisplay(logicalSize);
+    final allowLock = supportsOrientationLockForLogicalDisplay(logicalSize);
+    if (kDebugMode) {
+      debugPrint('PureOrientation: display=${display.size} dpr=${display.devicePixelRatio} '
+          'logical=$logicalSize view=${views.first.physicalSize} allowLock=$allowLock');
+    }
+    return allowLock;
   }
 
   Future<void> landScape() async {
